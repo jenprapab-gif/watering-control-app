@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Hydro-Control - ระบบควบคุมการรดน้ำต้นไม้อัจฉริยะ</title>
+    <!-- Outfit & Sarabun Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="glow-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar / Header -->
+        <header class="main-header">
+            <div class="logo-area">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                    <path d="M12 6v12M8 10h8M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                <div class="logo-text">
+                    <h1>Smart Hydro-Control</h1>
+                    <span>ESP32 & Arduino Uno IoT Gate</span>
+                </div>
+            </div>
+            <div class="system-status">
+                <select id="app-mode" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; color: var(--text-primary); padding: 4px 12px; font-size: 0.75rem; outline: none; cursor: pointer; margin-right: 8px; font-family: var(--font-main);">
+                    <option value="sim">Simulation Mode</option>
+                    <option value="real">Real Board Mode</option>
+                </select>
+                <input type="text" id="esp32-ip" placeholder="ESP32 IP: 192.168.1.X" style="display: none; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; color: var(--text-primary); padding: 4px 12px; font-size: 0.75rem; outline: none; width: 155px; margin-right: 8px; font-family: var(--font-main);">
+                <div class="status-indicator online" id="conn-indicator"></div>
+                <span id="connection-state">ESP32 Connected</span>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Left Panel: Live Monitor -->
+            <section class="panel glass live-monitor">
+                <div class="panel-header">
+                    <h2>สถานะปัจจุบัน (Live Monitor)</h2>
+                    <span class="badge" id="active-plant-badge">เลือกพืชควบคุม</span>
+                </div>
+                
+                <div class="monitor-content">
+                    <div class="moisture-gauge-container">
+                        <svg class="gauge-svg" viewBox="0 0 120 120">
+                            <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+                            <circle class="gauge-fill" id="gauge-fill-circle" cx="60" cy="60" r="50"></circle>
+                        </svg>
+                        <div class="gauge-text">
+                            <span class="gauge-value" id="current-moisture-val">--</span>
+                            <span class="gauge-unit">% RH</span>
+                        </div>
+                    </div>
+
+                    <div class="status-cards-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon moisture-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2v10a4 4 0 0 0 8 0V4a4 4 0 0 0-8 0z"/>
+                                </svg>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">ความชื้นตั้งค่า</span>
+                                <span class="stat-value" id="target-moisture-val">--%</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon pump-icon" id="pump-icon-wrapper">
+                                <svg class="pump-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 8v8M8 12h8"/>
+                                </svg>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">สถานะปั๊มน้ำ</span>
+                                <span class="stat-value" id="pump-status-val">ปิดทำงาน</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-actions">
+                        <button class="btn btn-primary" id="btn-manual-water">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                            <span id="btn-water-text">สั่งรดน้ำทันที (Manual)</span>
+                        </button>
+                    </div>
+
+                    <div class="sim-sensor-inline">
+                        <div class="slider-header">
+                            <span>ทดสอบจำลองความชื้นดิน:</span>
+                            <strong id="sim-moisture-lbl">50%</strong>
+                        </div>
+                        <input type="range" id="sim-moisture-slider" min="5" max="95" value="50">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Middle Panel: Plant Manager -->
+            <section class="panel glass plant-manager">
+                <div class="panel-header">
+                    <h2>พืชในการดูแล (My Plants)</h2>
+                    <span class="plant-count" id="plant-count-badge">3 ต้น</span>
+                </div>
+                
+                <div class="plant-list" id="plants-container">
+                    <!-- Plant Items will be rendered by JavaScript -->
+                </div>
+
+                <div class="add-plant-section">
+                    <h3>เพิ่มต้นไม้ใหม่</h3>
+                    <form id="add-plant-form" class="glass-form">
+                        <div class="form-group">
+                            <label for="plant-name">ชื่อต้นไม้</label>
+                            <input type="text" id="plant-name" required placeholder="เช่น ไทรใบสัก, ยางอินเดีย">
+                        </div>
+                        <div class="form-group">
+                            <label for="plant-threshold">
+                                ความชื้นที่ต้องการควบคุม (%) 
+                                <span id="threshold-val-preview">50%</span>
+                            </label>
+                            <input type="range" id="plant-threshold" min="10" max="90" value="50" step="5">
+                            <div class="range-labels">
+                                <span>10% (แห้งมาก)</span>
+                                <span>90% (ชื้นมาก)</span>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>เพิ่มต้นไม้</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
